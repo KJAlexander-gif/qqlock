@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeslaTimeQQu - QQClock</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #121316;
+      --card-bg: #1c1e22;
+      --accent: #10b981;
+      --text: #e5e7eb;
+      --subtext: #9ca3af;
+      --border: #2d3139;
+      --primary: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+    
+    .header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 1.1rem; }
+    .badge { color: var(--accent); font-size: 0.85rem; }
+
+    .card { background: var(--card-bg); border-radius: 12px; padding: 16px; border: 1px solid var(--border); }
+    
+    /* Chart Section */
+    .chart-container { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .legend { font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* Timer Section */
+    .select-box { width: 100%; padding: 10px; background: #252830; border: 1px solid var(--border); color: white; border-radius: 8px; font-size: 1rem; outline: none; }
+    .elapsed-label { font-size: 0.75rem; color: var(--subtext); margin-top: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .status-title { color: var(--primary); font-size: 0.9rem; margin-top: 2px; }
+    .timer { font-size: 2rem; font-weight: bold; margin-top: 4px; }
+
+    /* History Log */
+    .log-header { font-weight: 600; font-size: 0.9rem; margin-bottom: 12px; display: flex; justify-content: space-between; }
+    .log-list { display: flex; flex-direction: column; gap: 12px; max-height: 220px; overflow-y: auto; }
+    .log-item { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .log-note { font-style: italic; color: var(--subtext); margin-top: 2px; }
+
+    /* Note Box */
+    textarea { width: 100%; height: 60px; background: #252830; border: 1px solid var(--border); color: white; border-radius: 8px; padding: 8px; font-size: 0.85rem; resize: none; }
+    .note-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .submit-btn { background: var(--primary); color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <span>⏱️ TeslaTimeQQu</span>
+    <span class="badge">• System Active</span>
+  </div>
+
+  <!-- Chart Breakdown -->
+  <div class="card">
+    <div style="font-size:0.8rem; color: var(--subtext); margin-bottom:8px;">Active Status Distribution</div>
+    <div class="chart-container">
+      <div class="legend" id="chartLegend"></div>
+      <div style="width:110px; height:110px;">
+        <canvas id="timeChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Work Status & Timer -->
+  <div class="card">
+    <div style="font-size:0.8rem; color: var(--subtext); margin-bottom: 4px;">Work Status Option</div>
+    <select id="statusSelect" class="select-box" onchange="changeStatus(this.value)">
+      <option value="Labeling">Labeling</option>
+      <option value="VIP Labeling">VIP Labeling</option>
+      <option value="Data Cleaning">Data Cleaning</option>
+      <option value="Special Queue">Special Queue</option>
+      <option value="QA">QA</option>
+      <option value="meeting">meeting</option>
+      <option value="quiz">quiz</option>
+      <option value="E Learning">E Learning</option>
+      <option value="Training">Training</option>
+      <option value="Off" selected>Off</option>
+      <option value="AFK">AFK</option>
+      <option value="Restroom">Restroom</option>
+      <option value="lunch">lunch</option>
+      <option value="Break">Break</option>
+      <option value="Teamwork">Teamwork</option>
+      <option value="technical difficulties">technical difficulties</option>
+      <option value="Winding down">Winding down</option>
+      <option value="Clocked out">Clocked out</option>
+    </select>
+
+    <div class="elapsed-label">CURRENT ELAPSED</div>
+    <div class="status-title" id="currentStatusTitle">Off</div>
+    <div class="timer" id="timerDisplay">0:00</div>
+  </div>
+
+  <!-- History Log -->
+  <div class="card">
+    <div class="log-header">
+      <span>Status Log History</span>
+      <span style="color:var(--subtext); font-weight:normal;" id="logCount">0 Logs recorded</span>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+  <!-- Notes & Submit -->
+  <div class="card">
+    <div style="font-size:0.8rem; color: var(--subtext); margin-bottom: 6px;">Add Note / Status Explanation</div>
+    <textarea id="noteInput" maxlength="250" placeholder="Explain why you are changing status..."></textarea>
+    <div class="note-footer">
+      <span style="font-size:0.75rem; color:var(--subtext);" id="charCount">0 / 250 characters</span>
+      <button class="submit-btn" onclick="submitNote()">💬 Submit Note</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentStatus = "Off";
+  let seconds = 0;
+  let timerInterval = null;
+  let logs = [];
+  let totals = {};
+  let startTime = new Date();
+
+  const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6'];
+
+  // Initialize Chart
+  const ctx = document.getElementById('timeChart').getContext('2d');
+  const timeChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: [],
+      datasets: [{ data: [], backgroundColor: colors, borderWidth: 0 }]
+    },
+    options: { cutout: '75%', plugins: { legend: { display: false } } }
+  });
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    seconds = 0;
+    startTime = new Date();
+    timerInterval = setInterval(() => {
+      seconds++;
+      document.getElementById('timerDisplay').innerText = formatTime(seconds);
+    }, 1000);
+  }
+
+  function formatTime(s) {
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
+
+  function changeStatus(newStatus) {
+    const endTime = new Date();
+    const duration = seconds;
+
+    if (duration > 0 || currentStatus !== newStatus) {
+      totals[currentStatus] = (totals[currentStatus] || 0) + duration;
+      
+      logs.unshift({
+        status: currentStatus,
+        duration: formatTime(duration),
+        date: endTime.toISOString().split('T')[0],
+        startTime: startTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+        endTime: endTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+        note: document.getElementById('noteInput').value || "No additional comments"
+      });
+
+      document.getElementById('noteInput').value = "";
+      updateUI();
+    }
+
+    currentStatus = newStatus;
+    document.getElementById('currentStatusTitle').innerText = newStatus;
+
+    if (newStatus === "Clocked out") {
+      clearInterval(timerInterval);
+      handleClockOut();
+    } else {
+      startTimer();
+    }
+  }
+
+  function submitNote() {
+    if (logs.length > 0) {
+      logs[0].note = document.getElementById('noteInput').value;
+      document.getElementById('noteInput').value = "";
+      updateUI();
+    }
+  }
+
+  function updateUI() {
+    // Render Logs
+    const logList = document.getElementById('logList');
+    logList.innerHTML = logs.map(l => `
+      <div class="log-item">
+        <div>
+          <strong>• ${l.status}</strong> <span style="color:var(--subtext)">${l.date}</span>
+          <div class="log-note">"${l.note}"</div>
+        </div>
+        <div style="text-align:right">
+          <div>${l.duration}</div>
+          <div style="color:var(--subtext); font-size:0.75rem">${l.startTime} → ${l.endTime}</div>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('logCount').innerText = `${logs.length} Logs recorded`;
+
+    // Render Chart
+    const keys = Object.keys(totals);
+    timeChart.data.labels = keys;
+    timeChart.data.datasets[0].data = keys.map(k => totals[k]);
+    timeChart.update();
+
+    // Render Legend
+    document.getElementById('chartLegend').innerHTML = keys.map((k, i) => `
+      <div class="legend-item">
+        <span class="dot" style="background:${colors[i % colors.length]}"></span>
+        <span>${k}: <strong>${formatTime(totals[k])}</strong></span>
+      </div>
+    `).join('');
+  }
+
+  function handleClockOut() {
+    const summary = logs.map(l => `${l.date} | ${l.status} | ${l.duration} | Note: ${l.note}`).join('\n');
+    const mailtoUrl = `mailto:?subject=QQClock Log Report&body=${encodeURIComponent("Here is the logged session history:\n\n" + summary)}`;
+    window.location.href = mailtoUrl;
+  }
+
+  // Character counter
+  document.getElementById('noteInput').addEventListener('input', (e) => {
+    document.getElementById('charCount').innerText = `${e.target.value.length} / 250 characters`;
+  });
+
+  startTimer();
+</script>
+</body>
+</html>
